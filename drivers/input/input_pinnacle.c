@@ -249,7 +249,7 @@ static void pinnacle_send_rel(const struct device *dev, int8_t dx, int8_t dy) {
         for (int i = 0; i < 3; i++) {
             uint8_t btn_val = btn & BIT(i);
             if (btn_val != (data->btn_cache & BIT(i))) {
-                input_report_key(dev, INPUT_BTN_0 + i, btn_val ? 1 : 0, false, K_FOREVER);
+                input_report_key(dev, INPUT_BTN_0 + i, btn_val ? 1 : 0, false, K_NO_WAIT);
                 must_send = true;
             }
         }
@@ -281,13 +281,13 @@ static void pinnacle_send_rel(const struct device *dev, int8_t dx, int8_t dy) {
     if(touch_changed)
     {
         // Finalize the input event only if we have something to report
-        input_report_key(dev, INPUT_BTN_TOUCH, is_touching ? 1 : 0, false, K_FOREVER);
+        input_report_key(dev, INPUT_BTN_TOUCH, is_touching ? 1 : 0, false, K_NO_WAIT);
         must_send = true;
     }
 
     if(must_send) {
-        input_report_rel(dev, INPUT_REL_X, dx, false, K_FOREVER);
-        input_report_rel(dev, INPUT_REL_Y, dy, true, K_FOREVER); 
+        input_report_rel(dev, INPUT_REL_X, dx, false, K_NO_WAIT);
+        input_report_rel(dev, INPUT_REL_Y, dy, true, K_NO_WAIT); 
     }
 }
 
@@ -307,7 +307,7 @@ static void pinnacle_send_abs(const struct device *dev) {
         for (int i = 0; i < 3; i++) {
             uint8_t btn_val = btn & BIT(i);
             if (btn_val != (data->btn_cache & BIT(i))) {
-                input_report_key(dev, INPUT_BTN_0 + i, btn_val ? 1 : 0, false, K_FOREVER);
+                input_report_key(dev, INPUT_BTN_0 + i, btn_val ? 1 : 0, false, K_NO_WAIT);
             }
         }
     }
@@ -330,8 +330,8 @@ static void pinnacle_send_abs(const struct device *dev) {
         x = ((x - config->absolute_mode_clamp_min_x) * config->absolute_mode_scale_to_width) / (config->absolute_mode_clamp_max_x - config->absolute_mode_clamp_min_x);
         y = ((y - config->absolute_mode_clamp_min_y) * config->absolute_mode_scale_to_height) / (config->absolute_mode_clamp_max_y - config->absolute_mode_clamp_min_y);
 
-        input_report_abs(dev, INPUT_ABS_X, x, false, K_FOREVER);
-        input_report_abs(dev, INPUT_ABS_Y, y, true, K_FOREVER);
+        input_report_abs(dev, INPUT_ABS_X, x, false, K_NO_WAIT);
+        input_report_abs(dev, INPUT_ABS_Y, y, true, K_NO_WAIT);
     }
 
     return;
@@ -661,6 +661,17 @@ static int pinnacle_init(const struct device *dev) {
     ret = pinnacle_write(dev, PINNACLE_Z_IDLE, NUM_ZIDLE + NUM_ZIDLE_PAD);
     if (ret < 0) {
         LOG_ERR("can't write %d", ret);
+        return ret;
+    }
+
+    // Cap the sample rate below the chip's 100 sps default. At 100 sps a fast
+    // finger floods the ZMK split BLE notification path faster than it can drain,
+    // which deadlocks the peripheral's TX pipeline (sysworkq + input thread + BT
+    // TX) until the half is power-cycled. 60 sps stays smooth while keeping the
+    // notification rate under what the split link sustains.
+    ret = pinnacle_write(dev, PINNACLE_SAMPLE, PINNACLE_SAMPLE_60_SPS);
+    if (ret < 0) {
+        LOG_ERR("can't set sample rate %d", ret);
         return ret;
     }
 

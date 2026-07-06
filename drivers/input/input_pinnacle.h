@@ -42,6 +42,12 @@
 #define PINNACLE_CAL_CFG 0x07                 // Contains calibration configuration bits.
 #define PINNACLE_PS2_AUX 0x08                 // Contains Data register for PS/2 Aux Control.
 #define PINNACLE_SAMPLE 0x09                  // Sample Rate Number of samples generated per second.
+#define PINNACLE_SAMPLE_10_SPS 0x0A
+#define PINNACLE_SAMPLE_20_SPS 0x14
+#define PINNACLE_SAMPLE_40_SPS 0x28
+#define PINNACLE_SAMPLE_60_SPS 0x3C
+#define PINNACLE_SAMPLE_80_SPS 0x50
+#define PINNACLE_SAMPLE_100_SPS 0x64          // Chip default.
 #define PINNACLE_Z_IDLE 0x0A         // Number of Z=0 packets sent when Z goes from >0 to 0.
 #define PINNACLE_Z_SCALER 0x0B       // Contains the pen Z_On threshold.
 #define PINNACLE_SLEEP_INTERVAL 0x0C // Sleep Interval
