@@ -448,6 +448,17 @@ static void pinnacle_work_cb(struct k_work *work) {
     } else {
         pinnacle_report_data_rel(dev);
     }
+
+    // Always re-enable the data-ready interrupt, even if the report path bailed
+    // out early (comm 0xFF glitch, or a HW-DR-asserted-before-SW-DR race that is
+    // common under sustained motion). The report functions only re-enable it on
+    // their fully-successful path (via pinnacle_send_rel/abs), so an early return
+    // would otherwise leave this level-triggered interrupt masked forever —
+    // wedging the trackpad and, through the shared nRF GPIO SENSE/PORT event, the
+    // key matrix too, until the half is power-cycled. This call is idempotent on
+    // the happy path (already re-enabled) and triggers a harmless retry when DR is
+    // still asserted after an early return.
+    set_int(dev, true);
 }
 
 static void pinnacle_gpio_cb(const struct device *port, struct gpio_callback *cb, uint32_t pins) {
